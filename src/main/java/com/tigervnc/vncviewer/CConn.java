@@ -51,6 +51,8 @@ import javax.swing.ImageIcon;
 import java.net.InetSocketAddress;
 import java.net.SocketException;
 import java.util.*;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.prefs.*;
 
 import com.tigervnc.rdr.*;
@@ -60,6 +62,8 @@ import com.tigervnc.rfb.Exception;
 import com.tigervnc.network.Socket;
 import com.tigervnc.network.TcpSocket;
 import com.tigervnc.network.UnixSocket;
+
+import com.jcraft.jsch.Session;
 
 import static com.tigervnc.vncviewer.Parameters.*;
 
@@ -131,8 +135,8 @@ public final class CConn extends CConnection implements
             gatewayHost = (isUnixSocket ? (vncServerName.startsWith("/") ? "localhost" : Hostname.getHost(vncServerName)) : getServerName());
 
           String remoteTarget = isUnixSocket ? Hostname.getSocketPath(vncServerName) : getServerName();
-          Tunnel.createTunnel(gatewayHost, remoteTarget,
-                              getServerPort(), localPort);
+          tunnelSession = Tunnel.createTunnel(gatewayHost, remoteTarget,
+                                              getServerPort(), localPort);
           sock = new TcpSocket("localhost", localPort);
           if (isUnixSocket)
             vlog.info("Connected to localhost port "+localPort+" (tunneled to Unix domain socket "+remoteTarget+")");
@@ -396,10 +400,6 @@ public final class CConn extends CConnection implements
       desktop.getToolkit().beep();
   }
 
-  // handleClipboardData() is called (via CConnection's clipboard state
-  // machine) whenever clipboard text has arrived from the server, via
-  // either the classic ServerCutText message or the negotiated extended
-  // clipboard protocol.
   public void handleClipboardData(String data)
   {
     if (!acceptClipboard.getValue())
@@ -408,13 +408,24 @@ public final class CConn extends CConnection implements
     ClipboardDialog.serverCutText(data);
   }
 
-  // handleClipboardRequest() is called when the server explicitly asks
-  // for our clipboard contents as part of the extended clipboard
-  // protocol. The clipboard dialog is the closest thing this viewer has
-  // to a "current outgoing clipboard", so offer up whatever it holds.
+  public void handleClipboardAnnounce(boolean available)
+  {
+    if (available && acceptClipboard.getValue())
+      requestClipboard();
+  }
+
   public void handleClipboardRequest()
   {
-    sendClipboardData(ClipboardDialog.getText());
+    final String data = ClipboardDialog.getText();
+    clipboardSender.execute(() -> {
+      try {
+        if ((state() != stateEnum.RFBSTATE_NORMAL) || shuttingDown)
+          return;
+        sendClipboardData(data);
+      } catch (java.lang.Exception e) {
+        vlog.error("Failed to send clipboard data: " + e.getMessage());
+      }
+    });
   }
 
   public void dataRect(Rect r, int encoding)
@@ -590,6 +601,11 @@ public final class CConn extends CConnection implements
 
   // close() shuts down the socket, thus waking up the RFB thread.
   public void close() {
+    synchronized (closeLock) {
+      if (closed)
+        return;
+      closed = true;
+    }
     if (updateTimeoutTimer != null) {
       updateTimeoutTimer.stop();
       updateTimeoutTimer = null;
@@ -601,23 +617,40 @@ public final class CConn extends CConnection implements
         f.dispatchEvent(new WindowEvent(f, WindowEvent.WINDOW_CLOSING));
     }
     shuttingDown = true;
+    clipboardSender.shutdownNow();
     super.close();
     try {
-      if (sock != null)
+      if (sock != null) {
         sock.shutdown();
+        sock = null;
+      }
     } catch (java.lang.Exception e) {
       throw new Exception(e.getMessage());
     }
+    OptionsDialog.removeCallback(this);
+    if (desktop != null) {
+      OptionsDialog.removeCallback(desktop);
+      if (desktop.viewport != null)
+        OptionsDialog.removeCallback(desktop.viewport);
+      desktop.dispose();
+      desktop = null;
+    }
+    Tunnel.closeTunnel(tunnelSession);
+    tunnelSession = null;
   }
 
-  // writeClientCutText() is called from the clipboard dialog. It goes
-  // through sendClipboardData() so the negotiated extended clipboard
-  // protocol (larger payloads, UTF-8 text) is used when the server
-  // supports it, falling back to classic ClientCutText otherwise.
+  // Go through announceClipboard() so the server gets a Notify first;
+  // Xvnc drops a Provide from a client that hasn't announced.
   public void writeClientCutText(String str, int len) {
-    if ((state() != stateEnum.RFBSTATE_NORMAL) || shuttingDown)
-      return;
-    sendClipboardData(str);
+    clipboardSender.execute(() -> {
+      try {
+        if ((state() != stateEnum.RFBSTATE_NORMAL) || shuttingDown)
+          return;
+        announceClipboard(true);
+      } catch (java.lang.Exception e) {
+        vlog.error("Failed to announce clipboard data: " + e.getMessage());
+      }
+    });
   }
 
   public void actionPerformed(ActionEvent e) {}
@@ -650,6 +683,15 @@ public final class CConn extends CConnection implements
   private String serverHost;
   private int serverPort;
   private Socket sock;
+  private Session tunnelSession;
+  private final Object closeLock = new Object();
+  private boolean closed = false;
+  private final ExecutorService clipboardSender =
+    Executors.newSingleThreadExecutor(r -> {
+      Thread t = new Thread(r, "Clipboard Sender");
+      t.setDaemon(true);
+      return t;
+    });
 
   protected DesktopWindow desktop;
 
