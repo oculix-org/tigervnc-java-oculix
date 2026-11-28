@@ -30,9 +30,9 @@
          Project metadata (required for Maven Central publication)
          ==================================================================== -->
 
-    <name>TigerVNC Java (Oculix fork)</name>
+    <name>TigerVNC Java for OculiX</name>
     <description>
-        A standalone Maven distribution of the TigerVNC Java viewer, forked
+        A standalone Maven distribution of the TigerVNC Java viewer, continued
         from RaiMan/sikulix2tigervnc (archived) and maintained as a GPLv2
         dependency for the Oculix visual automation framework.  Provides
         com.tigervnc.* (RFB protocol, decoders, network, RDR, VNC viewer) and
@@ -72,11 +72,11 @@
         <developer>
             <id>julienmerconsulting</id>
             <name>Julien Mer</name>
-            <email>julien.mer38@gmail.com</email>
+            <email>julien.mer@oculix.org</email>
             <organization>Oculix</organization>
             <organizationUrl>https://github.com/oculix-org</organizationUrl>
             <roles>
-                <role>Fork maintainer</role>
+                <role>Maintainer</role>
             </roles>
         </developer>
         <developer>
