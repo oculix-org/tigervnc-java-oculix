@@ -635,7 +635,10 @@ public final class CConn extends CConnection implements
       desktop.dispose();
       desktop = null;
     }
-    Tunnel.closeTunnel(tunnelSession);
+    // Only touch Tunnel when a tunnel exists: loading that class needs
+    // jsch, which a viewer started without a tunnel may not have.
+    if (tunnelSession != null)
+      Tunnel.closeTunnel(tunnelSession);
     tunnelSession = null;
   }
 
@@ -671,6 +674,22 @@ public final class CConn extends CConnection implements
   // shuttingDown is set by the GUI thread and only ever tested by the RFB
   // thread after the window has been destroyed.
   boolean shuttingDown = false;
+
+  // What ended the session when it wasn't the user. processNextMsg() only
+  // has a log to write to; VncViewer.mainloop() is the one that can show a
+  // dialog, so the reason is kept here for it.
+  private volatile java.lang.Exception failure = null;
+
+  /**
+   * The reason the session ended, when the server or the network ended it.
+   *
+   * @return the exception that closed the connection (a refused login, a
+   *         protocol error, the server hanging up), or {@code null} when the
+   *         connection is still open or was closed by the user
+   */
+  public java.lang.Exception failure() {
+    return failure;
+  }
 
   // reading and writing int and boolean is atomic in java, so no
   // synchronization of the following flags is needed:
@@ -729,11 +748,19 @@ public final class CConn extends CConnection implements
       // Non-fatal socket timeout while waiting for remaining bytes
     } catch (com.tigervnc.rdr.EndOfStream e) {
       vlog.info("Server disconnected: " + e.getMessage());
+      // Not when we are the ones closing: the socket ends then, too.
+      if (!shuttingDown)
+        failure = new Exception("The server closed the connection");
       close();
       return;
     } catch (java.lang.Exception e) {
       vlog.error("Error in processNextMsg: " + e.getMessage());
-      e.printStackTrace();
+      // Handed to mainloop(), which prints the trace and tells the user;
+      // an error that comes from our own close() is only logged.
+      if (!shuttingDown)
+        failure = e;
+      else
+        e.printStackTrace();
       close();
       return;
     }
