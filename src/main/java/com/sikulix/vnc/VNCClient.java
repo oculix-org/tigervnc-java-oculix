@@ -46,12 +46,38 @@ public class VNCClient extends CConnection implements FdInStreamBlockCallback, C
   }
 
   /**
+   * Opens the connection with a password only and runs the RFB handshake until the session
+   * is usable. Same as {@link #connect(String, int, String, String, boolean)} with no user name.
+   *
+   * @param address         the server's host name or address
+   * @param port            the server's port
+   * @param password        the password, or {@code null} for none
+   * @param shareConnection whether other clients may stay connected
+   * @return the connected client
+   * @throws com.tigervnc.rfb.Exception when the handshake fails or is interrupted
+   */
+  public static VNCClient connect(String address, int port, String password, boolean shareConnection) {
+    return connect(address, port, null, password, shareConnection);
+  }
+
+  /**
    * Opens the connection and runs the RFB handshake until the session is usable.
    * Interrupting the calling thread abandons the handshake; on abandon or failure the
    * socket is closed before the exception reaches the caller.
+   * The user name is what a modern Mac asks for with its Diffie-Hellman authentication
+   * (type 30); servers that ask for a password only never read it.
+   *
+   * @param address         the server's host name or address
+   * @param port            the server's port
+   * @param username        the user name, or {@code null} for none
+   * @param password        the password, or {@code null} for none
+   * @param shareConnection whether other clients may stay connected
+   * @return the connected client
+   * @throws com.tigervnc.rfb.Exception when the handshake fails or is interrupted
    */
-  public static VNCClient connect(String address, int port, String password, boolean shareConnection) {
-    VNCClient client = new VNCClient(address, port, password, shareConnection);
+  public static VNCClient connect(String address, int port, String username, String password,
+                                  boolean shareConnection) {
+    VNCClient client = new VNCClient(address, port, username, password, shareConnection);
     try {
       while (client.state() != stateEnum.RFBSTATE_NORMAL) {
         if (Thread.currentThread().isInterrupted()) {
@@ -86,8 +112,9 @@ public class VNCClient extends CConnection implements FdInStreamBlockCallback, C
     stopDecoder();
   }
 
-  private VNCClient(String address, int port, final String password, boolean shareConnection) {
-    this.security = new ThreadLocalSecurityClient(new BasicUserPasswdGetter(password));
+  private VNCClient(String address, int port, String username, String password,
+                    boolean shareConnection) {
+    this.security = new ThreadLocalSecurityClient(new BasicUserPasswdGetter(username, password));
     this.setPreferredEncoding(Encodings.encodingZRLE);
     this.setShared(shareConnection);
 
