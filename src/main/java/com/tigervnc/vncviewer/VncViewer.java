@@ -452,7 +452,12 @@ public class VncViewer implements Runnable {
         while (!exitMainloop && !cc.shuttingDown) {
           Fl.wait(0.1);
         }
+        // A session the server or the network ended is reported like any
+        // other failure, instead of leaving without a word.
+        java.lang.Exception failure = cc.failure();
         cc.close();
+        if (failure != null)
+          throw failure;
         break;
       } catch (java.lang.Exception e) {
         if (cc != null) {
@@ -460,10 +465,21 @@ public class VncViewer implements Runnable {
           cc = null;
         }
 
-        if (reconnectOnError.getValue() && sock == null && !exitMainloop) {
+        // A remembered password that the server refused must not be sent
+        // again on reconnect: ask for it instead.
+        boolean authFailed = e instanceof com.tigervnc.rfb.AuthFailureException;
+        if (authFailed)
+          UserDialog.clearSavedCredentials();
+
+        // A refused login always offers another try, whatever
+        // ReconnectOnError says: a mistyped password is no reason to have
+        // to start the viewer again.
+        if ((reconnectOnError.getValue() || authFailed) && sock == null && !exitMainloop) {
           String errMsg = e.getMessage() != null && !e.getMessage().isEmpty() ?
                           e.getMessage() : "Connection failure";
-          String prompt = String.format("%s\n\nAttempt to reconnect?", errMsg);
+          String prompt = String.format(authFailed ? "%s\n\nTry again?"
+                                                   : "%s\n\nAttempt to reconnect?",
+                                        errMsg);
           int choice = JOptionPane.showConfirmDialog(null, prompt, "TigerVNC Error",
                                                      JOptionPane.YES_NO_OPTION,
                                                      JOptionPane.ERROR_MESSAGE);
