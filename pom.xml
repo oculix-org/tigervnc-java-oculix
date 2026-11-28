@@ -23,7 +23,7 @@
 
     <groupId>io.github.oculix-org</groupId>
     <artifactId>tigervnc-java-oculix</artifactId>
-    <version>3.0.0-SNAPSHOT</version>
+    <version>3.0.0</version>
     <packaging>jar</packaging>
 
     <!-- ====================================================================
