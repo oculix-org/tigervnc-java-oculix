@@ -1,10 +1,15 @@
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/7bdacc1b-7f22-4f79-8f09-2f9ff52ac43f" width="900"
+       alt="The OculiX gecko rides a tiger through three nested VNC viewer windows">
+</p>
+
 # tigervnc-java-oculix
 
 [![License: GPL v2+](https://img.shields.io/badge/License-GPL%20v2%2B-blue.svg)](./LICENSE)
 [![Java](https://img.shields.io/badge/Java-11%2B-orange.svg)](https://adoptium.net/)
 [![Maven Central](https://img.shields.io/badge/Maven%20Central-pending-lightgrey.svg)]()
 
-A standalone, Maven-distributed, GPL v2 fork of the **TigerVNC Java viewer**,
+A standalone, Maven-distributed, GPL v2 packaging of the **TigerVNC Java viewer**,
 maintained as an external dependency of the [Oculix](https://github.com/oculix-org/Oculix)
 visual automation framework.
 
@@ -257,18 +262,34 @@ Prerequisites (one-time setup):
 
 ## Relationship with upstream TigerVNC
 
-This repository is a **downstream fork**, not a replacement for upstream
-TigerVNC.  The public TigerVNC project -- <https://github.com/TigerVNC/tigervnc> --
-remains the authoritative source for the Java viewer.
+**Where this copy stands.**  The `com.tigervnc.*` tree follows TigerVNC's
+`java/` directory as it was on 31 October 2026 (commit
+[`009df04a`](https://github.com/TigerVNC/tigervnc/commit/009df04a), their
+development version 1.16.80).  It is therefore ahead of their latest
+release, 1.16.2.
 
-Changes in this fork that are **generic bug fixes** (for example the CPIXEL
+Almost everything that makes 3.0.0 sturdier comes from there.  Between
+August and October 2026, Brian P. Hinz went through the Java client in
+depth: message readers that cope with a message delivered in several
+pieces, buffers that grow instead of failing, a hardened TLS handshake, a
+decoder that reports a damaged image instead of crashing, and lock keys
+that no longer bounce.  We only followed.  Thank you to him and to the
+TigerVNC project: it is patient work, published quietly, and everyone who
+embeds this client benefits from it.
+
+This repository carries the TigerVNC Java viewer downstream and is not a
+replacement for upstream TigerVNC.  The public TigerVNC project --
+<https://github.com/TigerVNC/tigervnc> -- remains the authoritative source
+for the Java viewer.
+
+Changes made here that are **generic bug fixes** (for example the CPIXEL
 mismatch fix in ZRLEDecoder / TightDecoder / InStream) are good
 candidates for submission as pull requests to upstream.  Doing so reduces
 the maintenance burden of carrying these patches locally.
 
 Changes that are **packaging-specific** (Maven layout, coordinate naming,
 wrapper classes in `com.sikulix.vnc.*`) are intentionally kept in this
-fork only.
+repository only.
 
 If you discover a bug that also reproduces with vanilla upstream TigerVNC,
 please report it upstream first:
@@ -292,6 +313,9 @@ this repository.  The high-level summary:
 | 2026-02-26  | Restrict security sub-types to VncAuth (EndOfStream fix)    | Oculix maintainers              |
 | 2026-04-11  | Deprecation / type-warning cleanup (~10 lines)              | `julienmerconsulting`           |
 | 2026-04-16  | Extraction into this standalone repository                  | Oculix maintainers              |
+| 2026-10-16  | First upstream sync (`java/` at `8525719c`), released as 2.0.4 | `julienmerconsulting`        |
+| 2026-11     | Six defects fixed, each with a test (#12, #15, #16, #18, #20, #25) | David Young              |
+| 2026-11     | Second upstream sync (`java/` at `009df04a`), released as 3.0.0 | `julienmerconsulting`       |
 
 See [`NOTICE`](./NOTICE) for the formal GPL v2 section 2(a) notice.
 
@@ -310,7 +334,7 @@ See [`NOTICE`](./NOTICE) for the formal GPL v2 section 2(a) notice.
                             v
                   SikuliX1 API (MIT) -- used as dependency
                   github.com/RaiMan/SikuliX1           <-- archived Mar 2026
-                            |  fork
+                            |  continuation
                             v
                        Oculix API (MIT)
                   github.com/oculix-org/Oculix
@@ -375,8 +399,10 @@ repository would not exist:
   automation frameworks.
 - **JCraft, Inc.** (`ymnk`) -- for JSch and JZlib, which the TigerVNC
   Java viewer relies on for SSH tunnelling and zlib decompression.
+- **David Young** -- for finding and fixing six defects by pointing this
+  client at real targets, each with the test that reproduces it.
 
-Fork maintained by **Julien Mer** (`julienmerconsulting`) on behalf of
+Maintained by **Julien Mer** (`julienmerconsulting`) on behalf of
 the Oculix project.
 
 ---
@@ -385,5 +411,5 @@ the Oculix project.
 
 - Repository : <https://github.com/oculix-org/tigervnc-java-oculix>
 - Issues     : <https://github.com/oculix-org/tigervnc-java-oculix/issues>
-- Maintainer : Julien Mer -- `julien.mer38 [at] gmail.com`
+- Maintainer : Julien Mer -- `julien.mer [at] oculix.org`
 - Upstream   : <https://github.com/TigerVNC/tigervnc>
