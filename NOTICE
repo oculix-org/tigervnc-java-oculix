@@ -6,7 +6,7 @@ Copyright (C) 2002-2005  RealVNC Ltd.  All Rights Reserved.
 Copyright (C) 2011-2019  Brian P. Hinz and TigerVNC contributors.
 Copyright (C) 2019       Raimund Hocke (sikulix.com) -- repackaging as
                          com.sikulix:sikulix2tigervnc on Maven Central.
-Copyright (C) 2026       Julien Mer / Oculix contributors -- this fork.
+Copyright (C) 2026       Julien Mer / Oculix contributors -- this repository.
 
 This product contains software licensed under the GNU General Public License,
 version 2 (or, at your option, any later version).  See the LICENSE file for
@@ -72,12 +72,12 @@ packaging changes -- is preserved in this repository via `git filter-repo`.
 
 
 --------------------------------------------------------------------------------
-4. Modifications made in this fork
+4. Modifications made in this repository
 --------------------------------------------------------------------------------
 
 Per section 2(a) of the GNU General Public License v2, the following is a
 summary of the modifications carried out by the downstream maintainers of this
-fork, relative to the last upstream state imported from sikulix2tigervnc.
+repository, relative to the last upstream state imported from sikulix2tigervnc.
 
 Full, per-line authorship is available via `git log` / `git blame` on each
 file.  High-level summary:
@@ -140,6 +140,53 @@ file.  High-level summary:
             standalone pom.xml, and README.md.
             Authored by: Oculix maintainers.
 
+2026-07-15  SSH dependency moved from com.jcraft:jsch 0.1.55 to the maintained
+            com.github.mwiede:jsch 0.2.25, which keeps the com.jcraft.jsch
+            package.  No source file changed.
+            Authored by: julienmerconsulting.
+
+2026-10-13  First synchronisation of `com/tigervnc/**` with upstream TigerVNC
+            `java/` at commit 8525719c (2026-08-19).
+            Authored by: julienmerconsulting, from the work of Brian P. Hinz
+            and the TigerVNC contributors.
+
+2026-10-16  Adaptations for use without a display, released as 2.0.4:
+              - a message box that answers no and logs why
+              - one password per connection
+              - a handshake that can be cancelled
+              - com/tigervnc/rfb/CSecurityTLS.java: a refused certificate
+                reports its reason, no Swing dialog is opened
+            Authored by: julienmerconsulting.
+
+2026-11     Six defects fixed, each with a test:
+              - com/tigervnc/rfb/CConnection.java: security-types message
+                split across two TCP segments (#16)
+              - com/tigervnc/rdr/InStream.java: zero-length field (#20)
+              - com/tigervnc/rfb/PixelFormat.java: depth-16 colour masks (#15)
+              - com/tigervnc/vncviewer/*.png, *.ico moved to resources (#12)
+              - com/sikulix/vnc/VNCClient.java: size of a sub-region
+                update request (#18)
+              - com/tigervnc/rdr/FdOutStream.java and
+                com/tigervnc/network/SocketDescriptor.java: idle viewer
+                using a full core (#25)
+            Authored by: David Young.
+
+2026-11     Second synchronisation of `com/tigervnc/**` with upstream TigerVNC
+            `java/` at commit 009df04a (2026-10-31, development version
+            1.16.80), released as 3.0.0.  Files:
+              - com/tigervnc/rdr: InStream, FdInStream, TLSInStream,
+                ZlibInStream
+              - com/tigervnc/network: SSLEngineManager
+              - com/tigervnc/rfb: CConnection, CMsgReader, CSecurityTLS,
+                DecodeManager, JpegDecompressor, ModifiablePixelBuffer,
+                TightDecoder
+              - com/tigervnc/vncviewer: CConn, DesktopWindow, ExtProcess,
+                Tunnel, Viewport
+            The 2026-10-16 adaptations of CSecurityTLS.java are kept where
+            upstream differs.
+            Authored by: julienmerconsulting, from the work of Brian P. Hinz
+            and the TigerVNC contributors.
+
 
 --------------------------------------------------------------------------------
 5. Third-party acknowledgments
@@ -159,11 +206,11 @@ This software would not exist without the work of:
 6. Contact
 --------------------------------------------------------------------------------
 
-Fork maintainer:  Julien Mer  <julien.mer38@gmail.com>
+Maintainer:       Julien Mer  <julien.mer@oculix.org>
 Project home:     https://github.com/oculix-org/tigervnc-java-oculix
 
 Upstream TigerVNC issues SHOULD be reported to the upstream project first:
     https://github.com/TigerVNC/tigervnc/issues
 
-Issues specific to this fork (packaging, CPIXEL fixes, etc.) can be reported
+Issues specific to this repository (packaging, CPIXEL fixes, etc.) can be reported
 on this repository's issue tracker.
