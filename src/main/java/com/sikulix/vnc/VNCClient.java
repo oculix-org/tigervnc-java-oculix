@@ -286,15 +286,19 @@ public class VNCClient extends CConnection implements FdInStreamBlockCallback, C
 
   /**
    * Called when processMsg() returned false: the message being read has not fully arrived.
-   * Waits until the server sends more, at most 100 ms so that close() and an interrupt are
-   * seen quickly. Asking again at once, as before, kept a core busy for as long as the server
-   * stayed quiet: during the handshake, and for the whole of an idle session.
+   * Pauses 2 ms before the next try. Asking again at once, as before, kept a core busy for as
+   * long as the server stayed quiet: during the handshake, and for the whole of an idle session.
+   *
+   * A pause, not a select on the socket: SocketDescriptor.select() is synchronized, and
+   * FdOutStream selects on the same descriptor before every write. A reader waiting there made
+   * every key and mouse event wait its turn, up to the select's timeout each.
    */
   private void waitForServer() {
     try {
-      sock.inStream().getFd().select(java.nio.channels.SelectionKey.OP_READ, 100);
-    } catch (java.lang.Exception e) {
-      // The socket was closed meanwhile; the next processMsg() reports it.
+      Thread.sleep(2);
+    } catch (InterruptedException e) {
+      // Keep the interrupt visible to connect(), which abandons the handshake on it.
+      Thread.currentThread().interrupt();
     }
   }
 
@@ -305,7 +309,8 @@ public class VNCClient extends CConnection implements FdInStreamBlockCallback, C
   public void processMessages() {
     reading = true;
     try {
-      while (!shuttingDown) {
+      // An interrupted reader stops: waitForServer() could no longer pause and would spin.
+      while (!shuttingDown && !Thread.currentThread().isInterrupted()) {
         if (!processMsg()) {
           waitForServer();
         }
