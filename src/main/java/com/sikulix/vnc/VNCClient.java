@@ -83,7 +83,9 @@ public class VNCClient extends CConnection implements FdInStreamBlockCallback, C
         if (Thread.currentThread().isInterrupted()) {
           throw new Exception("VNCClient: handshake with " + address + ":" + port + " interrupted");
         }
-        client.processMsg();
+        if (!client.processMsg()) {
+          client.waitForServer();
+        }
       }
     } catch (RuntimeException | Error failure) {
       client.abandon(failure);
@@ -283,6 +285,20 @@ public class VNCClient extends CConnection implements FdInStreamBlockCallback, C
   }
 
   /**
+   * Called when processMsg() returned false: the message being read has not fully arrived.
+   * Waits until the server sends more, at most 100 ms so that close() and an interrupt are
+   * seen quickly. Asking again at once, as before, kept a core busy for as long as the server
+   * stayed quiet: during the handshake, and for the whole of an idle session.
+   */
+  private void waitForServer() {
+    try {
+      sock.inStream().getFd().select(java.nio.channels.SelectionKey.OP_READ, 100);
+    } catch (java.lang.Exception e) {
+      // The socket was closed meanwhile; the next processMsg() reports it.
+    }
+  }
+
+  /**
    * Reads and decodes server messages until {@link #close()} is called or the connection fails,
    * then stops the decoder threads. Only one thread may run this.
    */
@@ -290,7 +306,9 @@ public class VNCClient extends CConnection implements FdInStreamBlockCallback, C
     reading = true;
     try {
       while (!shuttingDown) {
-        processMsg();
+        if (!processMsg()) {
+          waitForServer();
+        }
       }
     } finally {
       stopDecoder();
