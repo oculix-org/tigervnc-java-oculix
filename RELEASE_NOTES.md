@@ -8,7 +8,7 @@
 
 </div>
 
-3.0.0 brings a second sync with upstream TigerVNC, six fixes from David Young and three of mine. For OculiX, two effects show right away: an idle VNC session no longer takes a whole core, and zero-length fields no longer kill the reader threads. The Swing viewer starts again.
+3.0.0 brings a second sync with upstream TigerVNC, six fixes from David Young and four of mine. For OculiX, two effects show right away: an idle VNC session no longer takes a whole core, and zero-length fields no longer kill the reader threads. The Swing viewer starts again.
 
 ## 🔄 Second sync with upstream TigerVNC
 
@@ -55,9 +55,15 @@ Measured with OculiX 5.0.0 in the runner, TK5 + KICKS, same machine:
 
 The viewer keeps the reason a session ended and shows it. When the password is refused, it offers "Try again?". A connection without a tunnel no longer loads jsch.
 
+## 🎛️ A parameter needs no dash (#27)
+
+The usage text has always announced `<param>=<value>` as a valid form, but an argument without a leading dash was taken as the server name. `VncViewer ScalingFactor=60 HOST::PORT` crashed (`BufferOverflowException`) when the host was longer than the parameter, and silently dropped the setting when it was shorter. Such an argument is now read as a parameter when it names one, and stays the server name otherwise. Reported by @davidyoung8196504567-sudo; inherited from TigerVNC's Java viewer.
+
+The test for it builds two viewers in the same JVM, and that found a second inherited defect: the second viewer left the chain of configurations pointing at itself, and the lookup of an unknown parameter name never ended (`StackOverflowError`). A configuration already in the chain is no longer chained again. The shipped viewer is built once per process and never met it; code which embeds the class could.
+
 ## ⚠️ Known limitation
 
-**#27**: an argument without a leading dash is taken as the server name. `VncViewer ScalingFactor=60 HOST::PORT` crashes (`BufferOverflowException`) or silently drops the setting. This is how TigerVNC's Java viewer has always behaved. Until then, use the dash: `-ScalingFactor=60`.
+Two server names in a row still overflow the server name buffer.
 
 ## Migration
 
