@@ -71,6 +71,10 @@ public class Configuration {
   // Append configuration object to this instance.
   // NOTE: conf instance can be only one configuration object
   public void appendConfiguration(Configuration conf) {
+    // Already in the chain: chaining it again would make it point at itself,
+    // and the lookup of an unknown name would never end.
+    for (Configuration c = this; c != null; c = c._next)
+      if (c == conf) return;
     conf._next = _next; _next = conf;
   }
 
