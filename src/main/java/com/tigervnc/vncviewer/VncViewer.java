@@ -207,6 +207,10 @@ public class VncViewer implements Runnable {
         usage();
       }
 
+      // <param>=<value> without a dash, a form the usage text announces
+      if (argv[i].indexOf('=') > 0 && Configuration.setParam(argv[i]))
+        continue;
+
       vncServerName.put(argv[i].toCharArray()).flip();
     }
 
